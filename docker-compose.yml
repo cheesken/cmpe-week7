@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  registry:
+    build: ./registry
+    ports:
+      - "3000:3000"
+    networks:
+      - service-net
+
+  service-a:
+    build: ./service
+    environment:
+      - HOST=service-a
+      - PORT=3001
+      - REGISTRY_URL=http://registry:3000
+    ports:
+      - "3001:3001"
+    depends_on:
+      - registry
+    networks:
+      - service-net
+
+  service-b:
+    build: ./service
+    environment:
+      - HOST=service-b
+      - PORT=3001
+      - REGISTRY_URL=http://registry:3000
+    ports:
+      - "3002:3001"
+    depends_on:
+      - registry
+    networks:
+      - service-net
+
+  client:
+    build: ./client
+    environment:
+      - REGISTRY_URL=http://registry:3000
+      - CALLS=8
+    depends_on:
+      - service-a
+      - service-b
+    networks:
+      - service-net
+    restart: on-failure
+
+networks:
+  service-net:
+    driver: bridge
